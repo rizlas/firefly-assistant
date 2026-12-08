@@ -208,7 +208,7 @@ def parse_transactions(config: Config, firefly: FireflyClient) -> None:
     """
     # Get accounts from Firefly first (need card info before choosing file)
     with console.status("[bold green]Fetching accounts..."):
-        accounts = firefly.get_accounts("asset")
+        accounts = firefly.get_accounts("asset", active_only=True)
 
     # Select asset account
     asset_account = choose_account(accounts)
@@ -622,7 +622,7 @@ def check_missing_transactions(config: Config, firefly: FireflyClient) -> None:
         return
 
     with console.status("[bold green]Fetching accounts..."):
-        accounts = firefly.get_accounts("asset")
+        accounts = firefly.get_accounts("asset", active_only=True)
 
     console.print("\n[cyan]Filter by account (optional):[/cyan]")
     console.print("  0. No filter")

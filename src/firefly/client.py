@@ -120,9 +120,15 @@ class FireflyClient:
         }
         self._put(f"transactions/{firefly_id}", payload)
 
-    def get_accounts(self, type):
-        """Get accounts by type (asset, expense, revenue)."""
-        return self._get("accounts", type=type)
+    def get_accounts(self, type, active_only=False):
+        """Get accounts by type (asset, expense, revenue).
+
+        With active_only, accounts marked inactive in Firefly are left out.
+        """
+        accounts = self._get("accounts", type=type)
+        if active_only:
+            accounts = [a for a in accounts if a["attributes"].get("active", True)]
+        return accounts
 
     def create_transaction(self, tx: Transaction) -> bool:
         """
