@@ -28,6 +28,7 @@ class Transaction:
         category=None,
         tags=None,
         notes=None,
+        parent_id=None,
     ):
         self.date = date
         self.description = description
@@ -44,6 +45,9 @@ class Transaction:
         self.state = state or ""
         self.card = card
         self.id = id or self.generate_id()
+        # external_id of the transaction this one belongs to (e.g. the recharge
+        # a fee was charged for); used to link the two in Firefly
+        self.parent_id = parent_id
 
     def is_transfer(self) -> bool:
         return self.type == TransactionType.TRANSFER
@@ -131,6 +135,7 @@ class Transaction:
             state=data.get("state"),
             card=data.get("card"),
             id=data.get("id"),
+            parent_id=data.get("parent_id"),
         )
 
     def to_json(self):
@@ -150,4 +155,5 @@ class Transaction:
             "notes": self.notes,
             "state": self.state,
             "card": self.card,
+            "parent_id": self.parent_id,
         }

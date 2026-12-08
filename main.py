@@ -301,11 +301,30 @@ def create_transactions(config: Config, firefly: FireflyClient) -> None:
                 f"[green]✓[/green] Transaction {tx.description} with ID "
                 f"{tx.id} created."
             )
+            if tx.parent_id:
+                _link_to_parent(firefly, tx, res)
         else:
             console.print(
                 f"[yellow]Transaction {tx.description} with ID {tx.id} already exists "
                 "in Firefly. Skipping...[/yellow]"
             )
+
+
+def _link_to_parent(firefly: FireflyClient, tx: Transaction, journal_id: str) -> None:
+    """Link a newly created transaction to the one it belongs to (e.g. a fee to
+    its recharge). A failure is reported but does not stop the import."""
+    try:
+        parent_journal_id = firefly.get_journal_id(tx.parent_id)
+        if parent_journal_id is None:
+            console.print(
+                f"[yellow]Parent {tx.parent_id} of {tx.id} not found in Firefly, "
+                "not linked.[/yellow]"
+            )
+            return
+        firefly.link_transactions(parent_journal_id, journal_id)
+        console.print(f"  [dim]linked to {tx.parent_id}[/dim]")
+    except Exception as e:
+        console.print(f"[yellow]Could not link {tx.id} to {tx.parent_id}: {e}[/yellow]")
 
 
 def complete_recurring_transaction(rec_tx):

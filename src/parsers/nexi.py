@@ -90,4 +90,8 @@ class NexiParser(BaseParser):
 
             transactions.append(tx)
 
+            fee = self.build_fee_transaction(tx, raw_account)
+            if fee:
+                transactions.append(fee)
+
         return transactions

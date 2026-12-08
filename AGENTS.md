@@ -69,6 +69,18 @@ Known limitation: the hash cannot tell apart two transactions with the same date
 merchant and amount. Where it is used as the identity (Revolut, references missing,
 legacy fallback) a genuine second transaction can be skipped as already imported.
 
+## Transfer fees
+
+A `transfer_specs` entry can carry a `fee` block (amount, description,
+destination_account, category, optional source_account and tags). Only the Nexi
+parser applies it; Revolut recharges carry no fee. When a row matches
+that spec, the parser emits a second transaction right after the transfer: a
+withdrawal with `external_id` `<transfer id>-fee` and `parent_id` set to the transfer
+id. Being derived from the transfer id, the fee is deduplicated with it, and it is
+only emitted when the transfer itself is not already in Firefly. On `create`, a
+transaction with `parent_id` is linked to its parent through a `Related` transaction
+link; a failed link is reported and does not stop the import.
+
 ## Firefly III notes
 
 - `external_id` is not editable in the transaction form and is not among the optional

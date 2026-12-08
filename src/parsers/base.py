@@ -106,14 +106,59 @@ class BaseParser(ABC):
         Returns:
             True and direction if any keyword matches
         """
-        if not self.behavior.transfer_specs:
+        spec = self._match_transfer_spec(raw_account)
+        if spec is None:
             return False, None
+        return True, spec["direction"]
 
-        for spec in self.behavior.transfer_specs:
+    def _match_transfer_spec(self, raw_account: str) -> dict | None:
+        """Return the first transfer spec whose keyword is in raw_account."""
+        for spec in getattr(self.behavior, "transfer_specs", None) or []:
             if spec["keyword"].lower() in raw_account.lower():
-                return True, spec["direction"]
+                return spec
+        return None
 
-        return False, None
+    def build_fee_transaction(
+        self, tx: Transaction, raw_account: str
+    ) -> Transaction | None:
+        """
+        Build the fee charged for a transfer, if its transfer spec defines one.
+
+        The fee gets an external_id derived from the transfer's, so it is
+        deduplicated together with it, and keeps the transfer's id in
+        parent_id so that the two can be linked in Firefly once created.
+
+        Args:
+            tx: The transfer the fee belongs to
+            raw_account: Raw account name the transfer spec was matched on
+
+        Returns:
+            A withdrawal Transaction, or None if no fee is configured
+        """
+        # Parsers store the type as its string value, not as the enum
+        if tx.type != TransactionType.TRANSFER.value:
+            return None
+
+        spec = self._match_transfer_spec(raw_account)
+        fee = (spec or {}).get("fee")
+        if not fee:
+            return None
+
+        return Transaction(
+            id=f"{tx.id}-fee",
+            parent_id=tx.id,
+            date=tx.date,
+            description=fee.get("description", ""),
+            source_account=fee.get("source_account") or tx.source_account,
+            dest_account=fee["destination_account"],
+            account_mapping=fee["destination_account"],
+            enable_mapping=False,
+            total=float(fee["amount"]),
+            type=TransactionType.EXPENSE.value,
+            card=tx.card,
+            category=fee.get("category"),
+            tags=fee.get("tags"),
+        )
 
     def auto_categorize(self, merchant_name: str):
         """

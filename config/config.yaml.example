@@ -32,6 +32,16 @@ card_mappings:
     positive_is_transfer: false # Fallback: refund if no keyword
     transfer_specs:
       - keyword: Recharge from my bank
+        # Optional: cost charged for each matching transfer. It is added to the
+        # parsed JSON right after the transfer, as a withdrawal with external_id
+        # "<transfer id>-fee", and linked to the transfer in Firefly on create.
+        fee:
+          amount: 1.00
+          description: Prepaid recharge fee
+          destination_account: Prepaid fees
+          category: Prepaid cards
+          # source_account: My bank  # defaults to the transfer's source
+          # tags: []
       - keyword: Recharge to another prepaid bank
         direction: out
 

@@ -130,7 +130,7 @@ class FireflyClient:
             accounts = [a for a in accounts if a["attributes"].get("active", True)]
         return accounts
 
-    def create_transaction(self, tx: Transaction) -> bool:
+    def create_transaction(self, tx: Transaction) -> str | None:
         """
         Creates a transaction, automatically managing account mapping.
 
@@ -138,10 +138,10 @@ class FireflyClient:
             tx: Transaction object with transaction data
 
         Returns:
-            True if the transaction was created, False if it already exists
+            The journal id of the created transaction, None if it already exists
         """
         if self.transaction_exists(tx.id, tx.generate_id()):
-            return False
+            return None
 
         # Determine the account name that should be mapped and created or updated based
         # on the transaction type
@@ -168,9 +168,37 @@ class FireflyClient:
 
         transaction = tx.to_firefly_payload()
         payload = {"transactions": [transaction]}
-        self._post("transactions", payload)
+        res = self._post("transactions", payload)
 
-        return True
+        return res["data"]["attributes"]["transactions"][0]["transaction_journal_id"]
+
+    def get_journal_id(self, external_id: str) -> str | None:
+        """Journal id of the transaction with the given external_id, if any."""
+        groups = self.search_transactions(f'external_id:"{external_id}"', limit=1)
+        if not groups:
+            return None
+        return groups[0]["attributes"]["transactions"][0]["transaction_journal_id"]
+
+    def link_transactions(
+        self, inward_journal_id: str, outward_journal_id: str, link_type="Related"
+    ) -> None:
+        """Link two transaction journals with the given link type (by name)."""
+        link_types = self._get("link-types")
+        link_type_id = next(
+            (lt["id"] for lt in link_types if lt["attributes"]["name"] == link_type),
+            None,
+        )
+        if link_type_id is None:
+            raise ValueError(f"Link type '{link_type}' not found in Firefly")
+
+        self._post(
+            "transaction-links",
+            {
+                "link_type_id": link_type_id,
+                "inward_id": inward_journal_id,
+                "outward_id": outward_journal_id,
+            },
+        )
 
     # ------------------------- Create or update account ------------------------- #
 
