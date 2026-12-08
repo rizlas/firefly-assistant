@@ -258,6 +258,11 @@ def parse_transactions(config: Config, firefly: FireflyClient) -> None:
         parser.export_to_json(txs, out_path)
 
     console.print(f"\n[green]✓[/green] Parsed [bold]{len(txs)}[/bold] transactions")
+    for fee in (t for t in txs if t.parent_id):
+        console.print(
+            f"  [cyan]+[/cyan] Fee {fee.description} ({fee.total:.2f}) "
+            f"for {fee.parent_id}"
+        )
     console.print(f"[green]✓[/green] Exported to [cyan]{out_path}[/cyan]")
 
 
@@ -297,8 +302,9 @@ def create_transactions(config: Config, firefly: FireflyClient) -> None:
         res = firefly.create_transaction(tx)
 
         if res:
+            kind = "Fee" if tx.parent_id else "Transaction"
             console.print(
-                f"[green]✓[/green] Transaction {tx.description} with ID "
+                f"[green]✓[/green] {kind} {tx.description} with ID "
                 f"{tx.id} created."
             )
             if tx.parent_id:

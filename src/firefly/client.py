@@ -95,9 +95,22 @@ class FireflyClient:
         for candidate in dict.fromkeys([external_id, *fallback_ids]):
             if not candidate:
                 continue
-            if self.search_transactions(f'external_id:"{candidate}"', limit=1):
+            if self._find_journal(candidate):
                 return True
         return False
+
+    def _find_journal(self, external_id: str) -> dict | None:
+        """Split whose external_id is exactly the given one, if any.
+
+        The external_id search operator is not an exact match ("abc" also finds
+        "abc-fee"), so the results are filtered here.
+        """
+        groups = self.search_transactions(f'external_id:"{external_id}"')
+        for group in groups:
+            for split in group["attributes"]["transactions"]:
+                if split.get("external_id") == external_id:
+                    return split
+        return None
 
     def update_external_id(self, firefly_id: str, new_external_id: str, existing: dict):
         splits = existing.get("attributes", {}).get("transactions", [])
@@ -174,10 +187,8 @@ class FireflyClient:
 
     def get_journal_id(self, external_id: str) -> str | None:
         """Journal id of the transaction with the given external_id, if any."""
-        groups = self.search_transactions(f'external_id:"{external_id}"', limit=1)
-        if not groups:
-            return None
-        return groups[0]["attributes"]["transactions"][0]["transaction_journal_id"]
+        split = self._find_journal(external_id)
+        return split["transaction_journal_id"] if split else None
 
     def link_transactions(
         self, inward_journal_id: str, outward_journal_id: str, link_type="Related"
