@@ -273,7 +273,7 @@ def create_transactions(config: Config, firefly: FireflyClient) -> None:
         config: Configuration object.
         firefly: Firefly III client.
     """
-    output_path = choose_file(".json", "Select JSON file", config.paths.outputs)
+    output_path = choose_file([".json"], "Select JSON file", config.paths.outputs)
 
     if not os.path.exists(output_path):
         console.print(f"[red]File {output_path} not found.[/red]")
